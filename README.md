@@ -4,7 +4,7 @@ Agente para el Back Office de Club Esmeralda basado en la API local de la v13: `
 
 ## Instalación por PC
 
-1. Descarga el ZIP de la sección **Releases** y extráelo completo en la PC que tiene el enrollador Hikvision conectado a su red.
+1. Descarga el ZIP de la sección **Releases** y extráelo completo en la PC que tiene el enrollador Hikvision conectado a su red. Si descargaste el ZIP de **Code** (fuentes), también puedes ejecutar `installer\Instalar.cmd`: descargará y verificará el paquete completo de Releases.
 2. Ejecuta `Instalar.cmd`. El instalador pide autorización de administrador porque crea una tarea de Windows para toda la PC.
 3. El instalador ya incluye el SDK. Si la v13 está instalada en esa PC, conserva la IP, el puerto, el usuario y la contraseña protegida. Si se desinstaló, pide esos datos.
 4. Ejecuta `Comprobar.cmd` en la misma PC. El agente debe responder en `http://127.0.0.1:49176/health`.

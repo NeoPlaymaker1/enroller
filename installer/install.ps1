@@ -2,6 +2,11 @@ param([string]$SdkZip)
 $ErrorActionPreference = 'Stop'
 
 $source = $PSScriptRoot
+if (-not (Test-Path -LiteralPath (Join-Path $source 'HikEnrollerAgent.exe') -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $source 'descargar-instalar.ps1') -PathType Leaf)) {
+    & (Join-Path $source 'descargar-instalar.ps1')
+    return
+}
 $taskName = 'ClubEsmeraldaHikEnrollerLegacy'
 $destination = Join-Path $env:ProgramData 'ClubEsmeralda\HikEnrollerAgent'
 $legacy = Join-Path $env:LOCALAPPDATA 'ClubEsmeralda\HikEnrollerAgent'
