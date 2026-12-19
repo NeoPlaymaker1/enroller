@@ -6,7 +6,7 @@ Agente para el Back Office de Club Esmeralda basado en la API local de la v13: `
 
 1. Descarga el ZIP de la sección **Releases** y extráelo completo en la PC que tiene el enrollador Hikvision conectado a su red.
 2. Ejecuta `Instalar.cmd`. El instalador pide autorización de administrador porque crea una tarea de Windows para toda la PC.
-3. Si la v13 está instalada en esa PC, toma su configuración y su SDK. Si no, ejecuta `install.ps1 -SdkZip 'C:\ruta\ClubEsmeralda-HikEnroller-Automatico-LAN-v13.zip'` y proporciona la IP, puerto y credenciales del equipo.
+3. Si la v13 está instalada en esa PC, toma su configuración y su SDK. Si se desinstaló, busca el ZIP original v13 en Descargas o te pide su ruta, además de la IP, puerto y credenciales del equipo.
 4. Ejecuta `Comprobar.cmd` en la misma PC. El agente debe responder en `http://127.0.0.1:49176/health`.
 5. Abre el Back Office en **esa misma PC** para capturar. El navegador elige este agente automáticamente; no muestra el selector de varios equipos de la v20.
 
@@ -18,4 +18,4 @@ La contraseña del equipo se migra de la configuración v13 y queda cifrada con 
 
 ## Compilación
 
-Requiere Windows y .NET 10 SDK. Ejecuta `./package.ps1` para generar `dist/ClubEsmeralda-Enrollador-v13-Compatible-SIN-SDK-SIN-FIRMA.zip`. El ZIP contiene el instalador y los ejecutables, pero toma HCNetSDK de la v13 instalada o del ZIP original en cada PC.
+Requiere Windows y .NET 10 SDK. Ejecuta `./package.ps1` para generar el ZIP en `dist/`. Contiene el instalador y los ejecutables, pero toma HCNetSDK de la v13 instalada o del ZIP original en cada PC.

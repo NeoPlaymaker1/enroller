@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $stage = Join-Path $root 'dist\stage-public'
 $package = Join-Path $stage 'ClubEsmeralda-Enrollador-v13-Compatible'
-$release = Join-Path $root 'dist\ClubEsmeralda-Enrollador-v13-Compatible-SIN-SDK-SIN-FIRMA.zip'
+$release = Join-Path $root 'dist\ClubEsmeralda-Enrollador-v13-Compatible-v1.0.1-SIN-SDK-SIN-FIRMA.zip'
 New-Item -ItemType Directory -Path $package -Force | Out-Null
 foreach ($project in @('HikEnroller', 'HikEnrollerAgent')) {
     $path = Join-Path $root "src\$project\$project.csproj"

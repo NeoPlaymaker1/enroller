@@ -6,6 +6,10 @@ $taskName = 'ClubEsmeraldaHikEnrollerLegacy'
 $destination = Join-Path $env:ProgramData 'ClubEsmeralda\HikEnrollerAgent'
 $legacy = Join-Path $env:LOCALAPPDATA 'ClubEsmeralda\HikEnrollerAgent'
 $legacyShortcut = Join-Path ([Environment]::GetFolderPath('Startup')) 'Club Esmeralda - Enrollador.lnk'
+if (-not $SdkZip) {
+    $downloadedV13 = Join-Path $env:USERPROFILE 'Downloads\ClubEsmeralda-HikEnroller-Automatico-LAN-v13.zip'
+    if (Test-Path -LiteralPath $downloadedV13 -PathType Leaf) { $SdkZip = $downloadedV13 }
+}
 foreach ($file in @('HikEnrollerAgent.exe','HikEnroller.exe','run.ps1')) {
     if (-not (Test-Path -LiteralPath (Join-Path $source $file) -PathType Leaf)) {
         throw "Falta $file. Extrae el ZIP completo antes de instalar."
@@ -86,7 +90,15 @@ $sdkSource = if (Test-Path -LiteralPath (Join-Path $destination 'sdk\HCNetSDK.dl
     $temporary = Join-Path $env:TEMP ('ClubEsmeralda-Enroller-' + [Guid]::NewGuid().ToString('N'))
     Expand-Archive -LiteralPath $SdkZip -DestinationPath $temporary
     Join-Path $temporary 'sdk'
-} else { throw 'Falta el SDK. Instala sobre v13 o indica -SdkZip con el ZIP original.' }
+} else {
+    $SdkZip = (Read-Host 'Ruta completa del ZIP original v13 con el SDK').Trim('"')
+    if (-not (Test-Path -LiteralPath $SdkZip -PathType Leaf)) {
+        throw 'Falta el SDK. Indica el ZIP original de la v13.'
+    }
+    $temporary = Join-Path $env:TEMP ('ClubEsmeralda-Enroller-' + [Guid]::NewGuid().ToString('N'))
+    Expand-Archive -LiteralPath $SdkZip -DestinationPath $temporary
+    Join-Path $temporary 'sdk'
+}
 if (-not (Test-Path -LiteralPath (Join-Path $sdkSource 'HCNetSDK.dll') -PathType Leaf)) {
     throw 'No se encontró HCNetSDK.dll en el SDK indicado.'
 }
@@ -110,6 +122,14 @@ Copy-Item -LiteralPath (Join-Path $source 'HikEnrollerAgent.exe'),
 if (-not [string]::Equals([IO.Path]::GetFullPath($sdkSource),
         [IO.Path]::GetFullPath((Join-Path $destination 'sdk')), [StringComparison]::OrdinalIgnoreCase)) {
     Copy-Item -Path (Join-Path $sdkSource '*') -Destination (Join-Path $destination 'sdk') -Recurse -Force
+}
+if ($temporary) {
+    $tempRoot = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\'
+    $tempTarget = [IO.Path]::GetFullPath($temporary)
+    if (-not $tempTarget.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'La carpeta temporal está fuera de TEMP; no se eliminó.'
+    }
+    Remove-Item -LiteralPath $tempTarget -Recurse -Force
 }
 $config | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $existing -Encoding UTF8
 
