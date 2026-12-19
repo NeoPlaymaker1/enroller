@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+*.zip
+*.exe
+*.dll
+sdk/
+config.json
+*.log
