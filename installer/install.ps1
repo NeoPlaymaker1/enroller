@@ -1,5 +1,13 @@
 param([string]$SdkZip)
 $ErrorActionPreference = 'Stop'
+trap {
+    Write-Host ('ERROR DEL INSTALADOR: ' + $_.Exception.Message) -ForegroundColor Red
+    if ((New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole(
+            [Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Read-Host 'Toma una foto de este error y presiona Enter para cerrar' | Out-Null
+    }
+    exit 1
+}
 
 $source = $PSScriptRoot
 if (-not (Test-Path -LiteralPath (Join-Path $source 'HikEnrollerAgent.exe') -PathType Leaf) -and
@@ -157,5 +165,17 @@ if (Test-Path -LiteralPath $legacyShortcut -PathType Leaf) {
 Get-NetFirewallRule -DisplayName 'Club Esmeralda - Hik Enroller' -ErrorAction SilentlyContinue |
     Remove-NetFirewallRule -ErrorAction SilentlyContinue
 Start-ScheduledTask -TaskName $taskName
+$ready = $false
+for ($attempt = 0; $attempt -lt 15; $attempt++) {
+    Start-Sleep -Seconds 1
+    try {
+        $health = Invoke-RestMethod 'http://127.0.0.1:49176/health' `
+            -Headers @{ Origin = 'https://clubesmeralda.arwantech.com' } -TimeoutSec 1
+        if ($health.available -eq $true) { $ready = $true; break }
+    } catch { }
+}
+if (-not $ready) {
+    throw 'La tarea se creó, pero el agente no respondió en 127.0.0.1:49176. Revisa la tarea en el Programador de tareas.'
+}
 Write-Host 'Instalado para esta PC; el agente escucha solo en 127.0.0.1:49176.' -ForegroundColor Green
 Write-Host 'La tarea se inicia al encender Windows y se reinicia si el agente falla.'
