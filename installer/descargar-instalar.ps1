@@ -2,9 +2,9 @@ param([string]$ArchivePath, [switch]$VerifyOnly)
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$name = 'ClubEsmeralda-Enrollador-v13-Compatible-v1.0.2-SIN-FIRMA.zip'
-$url = "https://github.com/NeoPlaymaker1/enroller/releases/download/v1.0.2/$name"
-$expectedHash = '64D054A5C8B3AEB670FB88941BAC779384A4F40D7AA9803C861019DB406F827A'
+$name = 'ClubEsmeralda-Enrollador-v13-Compatible-v1.0.6-SIN-FIRMA.zip'
+$url = "https://github.com/NeoPlaymaker1/enroller/releases/download/v1.0.6/$name"
+$expectedHash = '6CFABB8FD9B2A1C1A4D2AF8CF426D7A9A6134EF715871524B27AFD34F1154590'
 $temporary = Join-Path $env:TEMP ('ClubEsmeralda-Enrollador-' + [Guid]::NewGuid().ToString('N'))
 $downloaded = -not $ArchivePath
 if ($downloaded) { $ArchivePath = Join-Path $temporary $name }

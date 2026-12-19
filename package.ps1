@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $stage = Join-Path $root 'dist\stage-public'
 $package = Join-Path $stage 'ClubEsmeralda-Enrollador-v13-Compatible'
-$release = Join-Path $root 'dist\ClubEsmeralda-Enrollador-v13-Compatible-v1.0.5-SIN-FIRMA.zip'
+$release = Join-Path $root 'dist\ClubEsmeralda-Enrollador-v13-Compatible-v1.0.6-SIN-FIRMA.zip'
 if (-not (Test-Path -LiteralPath $SdkZip -PathType Leaf)) { throw 'No se encontró el ZIP original del SDK.' }
 New-Item -ItemType Directory -Path $package -Force | Out-Null
 $sdkStage = Join-Path $stage 'sdk-source'

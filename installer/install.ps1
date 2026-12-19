@@ -154,10 +154,11 @@ $config | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $existing -Encoding
 
 Write-Host 'Paso 4/5: creando e iniciando la tarea de Windows...'
 $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $destination 'run.ps1') + '"'
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments -WorkingDirectory $destination
+$action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument $arguments -WorkingDirectory $destination
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity.Name
 $principal = New-ScheduledTaskPrincipal -UserId $identity.Name -LogonType Interactive -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
     -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -MultipleInstances IgnoreNew -Hidden
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal `
     -Settings $settings -Force | Out-Null
@@ -172,13 +173,23 @@ Get-NetFirewallRule -DisplayName 'Club Esmeralda - Hik Enroller' -ErrorAction Si
 Start-ScheduledTask -TaskName $taskName
 Write-Host 'Paso 5/5: esperando respuesta del agente local (hasta 60 segundos)...'
 $ready = $false
-for ($attempt = 0; $attempt -lt 60; $attempt++) {
-    Start-Sleep -Seconds 1
+$timer = [Diagnostics.Stopwatch]::StartNew()
+while ($timer.ElapsedMilliseconds -lt 60000) {
     try {
-        $health = Invoke-RestMethod 'http://127.0.0.1:49176/health' `
-            -Headers @{ Origin = 'https://clubesmeralda.arwantech.com' } -TimeoutSec 1
+        $request = [Net.HttpWebRequest]::Create('http://127.0.0.1:49176/health')
+        $request.Proxy = $null
+        $request.Headers['Origin'] = 'https://clubesmeralda.arwantech.com'
+        $request.Timeout = [Math]::Max(1, [Math]::Min(1000, [int](60000 - $timer.ElapsedMilliseconds)))
+        $request.ReadWriteTimeout = $request.Timeout
+        $response = $request.GetResponse()
+        try {
+            $reader = [IO.StreamReader]::new($response.GetResponseStream())
+            try { $health = $reader.ReadToEnd() | ConvertFrom-Json }
+            finally { $reader.Dispose() }
+        } finally { $response.Dispose() }
         if ($health.available -eq $true) { $ready = $true; break }
     } catch { }
+    Start-Sleep -Milliseconds 250
 }
 if (-not $ready) {
     $taskInfo = Get-ScheduledTaskInfo -TaskName $taskName -ErrorAction SilentlyContinue
