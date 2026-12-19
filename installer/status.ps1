@@ -14,4 +14,11 @@ try {
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 if ($task) { Write-Host "Tarea de Windows: $($task.State)" }
 else { Write-Host 'La tarea no aparece para esta cuenta. Ejecuta Comprobar.cmd como administrador para consultarla.' -ForegroundColor Yellow }
+if (-not $healthy) {
+    $errorLog = Join-Path $env:ProgramData 'ClubEsmeralda\HikEnrollerAgent\agent-error.log'
+    if (Test-Path -LiteralPath $errorLog -PathType Leaf) {
+        Write-Host 'Ultimas lineas del agente:'
+        Get-Content -LiteralPath $errorLog -Tail 15 | ForEach-Object { Write-Host $_ }
+    }
+}
 if (-not $healthy) { exit 1 }

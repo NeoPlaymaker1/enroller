@@ -10,6 +10,7 @@ trap {
 }
 
 $source = $PSScriptRoot
+Write-Host 'Paso 1/5: verificando archivos del instalador...'
 if (-not (Test-Path -LiteralPath (Join-Path $source 'HikEnrollerAgent.exe') -PathType Leaf) -and
     (Test-Path -LiteralPath (Join-Path $source 'descargar-instalar.ps1') -PathType Leaf)) {
     & (Join-Path $source 'descargar-instalar.ps1')
@@ -32,12 +33,14 @@ foreach ($file in @('HikEnrollerAgent.exe','HikEnroller.exe','run.ps1')) {
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $admin = New-Object Security.Principal.WindowsPrincipal($identity)
 if (-not $admin.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host 'Solicitando permisos de administrador...'
     $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '"'
     if ($SdkZip) { $arguments += ' -SdkZip "' + $SdkZip + '"' }
     $elevated = Start-Process -FilePath powershell.exe -ArgumentList $arguments -Verb RunAs -Wait -PassThru
     exit $elevated.ExitCode
 }
 
+Write-Host 'Paso 2/5: comprobando agentes instalados...'
 $newAgent = Join-Path $env:LOCALAPPDATA 'ClubEsmeralda\HikEnrollerAgent-v17\HikEnrollerAgent.exe'
 $activeNew = @(Get-CimInstance Win32_Process -Filter "Name = 'HikEnrollerAgent.exe'" |
     Where-Object { $_.ExecutablePath -and [string]::Equals(
@@ -118,6 +121,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $sdkSource 'HCNetSDK.dll') -PathType
     throw 'No se encontró HCNetSDK.dll en el SDK indicado.'
 }
 
+Write-Host 'Paso 3/5: copiando SDK y configuracion local...'
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 if ($task) { Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue }
 $oldProcesses = @(Get-CimInstance Win32_Process -Filter "Name = 'HikEnrollerAgent.exe'" |
@@ -148,6 +152,7 @@ if ($temporary) {
 }
 $config | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $existing -Encoding UTF8
 
+Write-Host 'Paso 4/5: creando e iniciando la tarea de Windows...'
 $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $destination 'run.ps1') + '"'
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments -WorkingDirectory $destination
 $trigger = New-ScheduledTaskTrigger -AtStartup
@@ -165,8 +170,9 @@ if (Test-Path -LiteralPath $legacyShortcut -PathType Leaf) {
 Get-NetFirewallRule -DisplayName 'Club Esmeralda - Hik Enroller' -ErrorAction SilentlyContinue |
     Remove-NetFirewallRule -ErrorAction SilentlyContinue
 Start-ScheduledTask -TaskName $taskName
+Write-Host 'Paso 5/5: esperando respuesta del agente local (hasta 60 segundos)...'
 $ready = $false
-for ($attempt = 0; $attempt -lt 15; $attempt++) {
+for ($attempt = 0; $attempt -lt 60; $attempt++) {
     Start-Sleep -Seconds 1
     try {
         $health = Invoke-RestMethod 'http://127.0.0.1:49176/health' `
@@ -175,6 +181,13 @@ for ($attempt = 0; $attempt -lt 15; $attempt++) {
     } catch { }
 }
 if (-not $ready) {
+    $taskInfo = Get-ScheduledTaskInfo -TaskName $taskName -ErrorAction SilentlyContinue
+    if ($taskInfo) { Write-Host "Ultimo resultado de la tarea: $($taskInfo.LastTaskResult)" }
+    $errorLog = Join-Path $destination 'agent-error.log'
+    if (Test-Path -LiteralPath $errorLog -PathType Leaf) {
+        Write-Host 'Ultimas lineas del agente:'
+        Get-Content -LiteralPath $errorLog -Tail 15 | ForEach-Object { Write-Host $_ }
+    }
     throw 'La tarea se creó, pero el agente no respondió en 127.0.0.1:49176. Revisa la tarea en el Programador de tareas.'
 }
 Write-Host 'Instalado para esta PC; el agente escucha solo en 127.0.0.1:49176.' -ForegroundColor Green
