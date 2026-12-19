@@ -81,7 +81,9 @@ $origins += @('http://localhost:3000','http://127.0.0.1:3000',
     'https://clubesmeralda.arwantech.com','https://stg.d1vhflqcgzqb4v.amplifyapp.com')
 $config.allowedOrigins = (@($origins | Select-Object -Unique) -join ';')
 
-$sdkSource = if (Test-Path -LiteralPath (Join-Path $destination 'sdk\HCNetSDK.dll')) {
+$sdkSource = if (Test-Path -LiteralPath (Join-Path $source 'sdk\HCNetSDK.dll')) {
+    Join-Path $source 'sdk'
+} elseif (Test-Path -LiteralPath (Join-Path $destination 'sdk\HCNetSDK.dll')) {
     Join-Path $destination 'sdk'
 } elseif (Test-Path -LiteralPath (Join-Path $legacy 'sdk\HCNetSDK.dll')) {
     Join-Path $legacy 'sdk'
