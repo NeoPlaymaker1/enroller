@@ -155,8 +155,8 @@ $config | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $existing -Encoding
 Write-Host 'Paso 4/5: creando e iniciando la tarea de Windows...'
 $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $destination 'run.ps1') + '"'
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments -WorkingDirectory $destination
-$trigger = New-ScheduledTaskTrigger -AtStartup
-$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity.Name
+$principal = New-ScheduledTaskPrincipal -UserId $identity.Name -LogonType Interactive -RunLevel Highest
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -MultipleInstances IgnoreNew -Hidden
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal `
@@ -191,4 +191,4 @@ if (-not $ready) {
     throw 'La tarea se creó, pero el agente no respondió en 127.0.0.1:49176. Revisa la tarea en el Programador de tareas.'
 }
 Write-Host 'Instalado para esta PC; el agente escucha solo en 127.0.0.1:49176.' -ForegroundColor Green
-Write-Host 'La tarea se inicia al encender Windows y se reinicia si el agente falla.'
+Write-Host 'La tarea se inicia al entrar a Windows y se reinicia si el agente falla.'
